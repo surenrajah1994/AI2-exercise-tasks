@@ -38,14 +38,13 @@ class PlantCNN(nn.Module):
         #
         #   padding=1 with kernel_size=3 keeps spatial dimensions unchanged
         #   before pooling. Each MaxPool2d(2) halves the dimensions.
-        #   BatchNorm2d takes the number of channels as its argument.
-        self.features = None    
+        #   BatchNorm2d takes the number of channels as its argument.   
         self.features = nn.Sequential(
             # Block 1
             nn.Conv2d(3, 32, kernel_size=3, padding=1),
             nn.BatchNorm2d(32),
             nn.ReLU(),
-            nn.MaxPool2d(kernel_size=2),
+            nn.MaxPool2d(2),
 
             # Block 2
             nn.Conv2d(32, 64, kernel_size=3, padding=1),
@@ -57,9 +56,11 @@ class PlantCNN(nn.Module):
             # Create the last Block similar to the first two blocks.
             # Go from 64 input channels to 128 output channels.
             # kernel_size=3 and padding=1 stay the same
-
+            nn.Conv2d(64, 128, kernel_size=3, padding=1),
+            nn.BatchNorm2d(128),
+            nn.ReLU(),
+            nn.MaxPool2d(2)
         )
-
 
         # Define self.pool as nn.AdaptiveAvgPool2d(1).
         #   This reduces any spatial size to 1×1, so the classifier
@@ -97,8 +98,7 @@ class PlantCNN(nn.Module):
         x = self.classifier(x)
 
         # TODO: finally, pass x through the self.classifier
-        x = None # TODO: remove "None" and add your code here
-
+        pass
         # return x as final output
         return x
 

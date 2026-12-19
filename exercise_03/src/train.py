@@ -73,29 +73,7 @@ def train_one_epoch(model, dataloader, criterion, optimizer, device, log_interva
         #
         #   Step 6: Update weights with the optimizer.
         optimizer.step()
-    # TODO: Complete the training step by filling in the individual TODOs.
-    #
-    #   Step 1: Move images and labels to the device using .to(device).
-        images = images.to(device)
-        labels = labels.to(device)
 
-    #   Step 2: Clear old gradients from the optimizer (hint: .zero_grad()).
-        # TODO: your code here - clear gradients
-
-    #   Step 3: Forward pass — get model outputs from the images.
-        outputs = model(images)
-
-    #   Step 4: Compute the loss using the criterion (hint: criterion(outputs, labels)).
-    #           Pass (outputs, labels) — not (labels, outputs).
-        loss = criterion(outputs, labels)
-
-    #   Step 5: Backward pass — compute gradients from the loss (hint: .backward()).
-        # TODO: your code here - backward pass
-
-    #   Step 6: Update weights with the optimizer (hint: .step()).
-        # TODO: your code here - optimizer step
-
-    
         # --- Accumulate metrics (do not modify) ---
         batch_size = images.size(0)
         running_loss += loss.item() * batch_size
@@ -131,14 +109,14 @@ def validate(model, dataloader, criterion, device):
     #       Inside, for each batch:
     #
     #   Step 1: Move images and labels to device.
-    images = images.to(device)
-    labels = labels.to(device)      
+    # images = images.to(device)
+    # labels = labels.to(device)      
     
     #   Step 2: Forward pass only — no backward, no optimizer step. 
-    outputs = model(images)
+    # outputs = model(images)
     
     #   Step 3: Compute loss (for logging, not for training).
-    loss = criterion(outputs, labels)
+    # loss = criterion(outputs, labels)
     #
     #   The metric accumulation code below handles the rest.
 
@@ -147,14 +125,15 @@ def validate(model, dataloader, criterion, device):
             # TODO: Complete the validation step by filling in the individual TODOs.
             
             # Step 1: Move images and labels to device.
-            # TODO: your code here
+            images = images.to(device)
+            labels = labels.to(device)
 
             #   Step 2: Forward pass only — no backward, no optimizer step.
             # TODO: get model outputs from the images
-            outputs = None # TODO: replace "None" and add your solution 
+            outputs = model(images) # TODO: replace "None" and add your solution 
             
             #   Step 3: Compute loss (for logging, not for training).
-            loss = None # TODO: replace "None" and add your solution
+            loss = criterion(outputs, labels) # TODO: replace "None" and add your solution
 
         
         
@@ -196,34 +175,23 @@ def main(config_path):
     #   Use PlantWildDataset with the appropriate root_dir
     #   (os.path.join with "train" or "val") and transforms.
     # Check the config file for specific keywords related to root directory and datasets
-    
-    train_dataset = PlantWildDataset(
-        root_dir=os.path.join(config["data"]["root_dir"], "train"),
-        transform=get_train_transforms(image_size, augmentation)
-    )
-
-    val_dataset = PlantWildDataset(
-        root_dir=os.path.join(config["data"]["root_dir"], "val"),
-        transform=get_val_transforms(image_size)        
+         
     train_dataset = PlantWildDataset(
         root_dir=os.path.join(config["data"]["root_dir"], "train"),
         transform=get_train_transforms(image_size, augmentation),
     )
 
     # TODO: get the validation dataset, similar to train dataset, use the correct transforms!
-    val_dataset = None # TODO: remove "None" and add your solution here
-
+    # TODO: remove "None" and add your solution here
+    val_dataset = PlantWildDataset(
+        root_dir=os.path.join(config["data"]["root_dir"], "val"),
+        transform=get_val_transforms(image_size)   
+    )
 
     # Create DataLoaders for both datasets.
     #   Use batch_size and num_workers from config["data"].
     #   Training: shuffle=True. Validation: shuffle=False.
 
-    val_loader = DataLoader(
-        val_dataset,
-        batch_size=config["data"]["batch_size"],
-        shuffle=False,
-        num_workers=config["data"]["num_workers"]
-    )
     train_loader = DataLoader(
         train_dataset,
         batch_size=config["data"]["batch_size"],
@@ -232,7 +200,12 @@ def main(config_path):
     )
     # TODO: create the validation dataloader, similar to train loader, use the val_dataset instead of train_dataset
     #       everything else stays the same
-    val_loader = None
+    val_loader = DataLoader(
+            val_dataset,
+            batch_size=config["data"]["batch_size"],
+            shuffle=False,
+            num_workers=config["data"]["num_workers"]
+        )
 
 
     print(f"Train samples: {len(train_dataset)} | Val samples: {len(val_dataset)}")
@@ -268,17 +241,11 @@ def main(config_path):
         optimizer = torch.optim.SGD(model.parameters(), lr=config["training"]["learning_rate"], weight_decay=config["training"]["weight_decay"], momentum=0.9)
     else:
         raise ValueError(f"Unsupported optimizer: {config['training']['optimizer']}")   
-    if config["training"]["optimizer"] == "adam":
-        optimizer = torch.optim.Adam(
-            model.parameters(),
-            lr=config["training"]["learning_rate"],
-            weight_decay=config["training"]["weight_decay"],
-        )
-    else:
+    
         # TODO: Instantiate a torch.optim.SGD() optimizer with the same config values
         #       SGD additionally has a parameter "momentum", set it to momentum=0.9
         pass # TODO: remove "pass" and fill in your solution here
-        )
+        
 
     # Log sample images to TensorBoard for visual verification.
     #   Fetch one batch from train_loader using next(iter(...)).
@@ -309,17 +276,13 @@ def main(config_path):
         # --- Logging ---
         # Log four scalar metrics to TensorBoard using writer.add_scalar():
         #   "Loss/train", "Loss/val", "Accuracy/train", "Accuracy/val"
-        #   Use epoch as the global_step.
-writer.add_scalar("Loss/train", train_loss, epoch)
-writer.add_scalar("Loss/val", val_loss, epoch)
-writer.add_scalar("Accuracy/train", train_acc, epoch)
-writer.add_scalar("Accuracy/val", val_acc, epoch)       
+        #   Use epoch as the global_step.   
 
         # TODO: Save checkpoint if validation accuracy improved.
         #   Compare val_acc with best_val_acc. If better, update best_val_acc
         #   and call save_checkpoint(). Save to the path built from
         #   config["checkpoint"]["save_dir"] and experiment_name + "_best.pt".
-if val_acc > best_val_acc:
+        if val_acc > best_val_acc:
             best_val_acc = val_acc
             checkpoint_path = os.path.join(config["checkpoint"]["save_dir"], config["experiment_name"] + "_best.pt")
             save_checkpoint(model, optimizer, epoch, val_acc, checkpoint_path)
@@ -330,21 +293,6 @@ if val_acc > best_val_acc:
         writer.add_scalar("Loss/val", val_loss, epoch)
         writer.add_scalar("Accuracy/train", train_acc, epoch)
         writer.add_scalar("Accuracy/val", val_acc, epoch)
-
-        # --- Checkpointing ---
-        # Save checkpoint if validation accuracy improved.
-        #   Compare val_acc with best_val_acc. If better, update best_val_acc
-        #   and call save_checkpoint(). Save to the path built from
-        #   config["checkpoint"]["save_dir"] and experiment_name + "_best.pt".
-        if val_acc > best_val_acc:
-            best_val_acc = val_acc
-            ckpt_path = os.path.join(
-                config["checkpoint"]["save_dir"],
-                config["experiment_name"] + "_best.pt",
-            )
-            save_checkpoint(model, optimizer, epoch, val_acc, ckpt_path)
-            print(f"  ✓ Saved best checkpoint (val_acc={val_acc:.4f}) → {ckpt_path}")
-
 
     # Close the TensorBoard writer.
     writer.close()

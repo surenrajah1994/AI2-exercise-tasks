@@ -68,10 +68,11 @@ class PlantWildDataset(Dataset):
 
     def __len__(self):
         # TODO: Return the total number of samples.
+        pass
         return len(self.samples)
     
         # TODO: Return the total number of samples that are stored in self.samples.
-        pass
+
 
     def __getitem__(self, idx):
         """
